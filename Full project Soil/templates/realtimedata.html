@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Real-Time Crop Recommendation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary-color: #4CAF50;
+      --secondary-color: #2E7D32;
+      --light-color: #f8f9fa;
+      --dark-color: #343a40;
+    }
+    body {
+      font-family: 'Poppins', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+        url('https://images.pexels.com/photos/6216870/pexels-photo-6216870.jpeg') no-repeat center center/cover;
+      min-height: 100vh;
+      color: var(--light-color);
+      display: flex;
+      flex-direction: column;
+    }
+    .navbar {
+      background: rgba(0, 0, 0, 0.7);
+    }
+    .navbar-brand, .nav-link {
+      color: white !important;
+    }
+    .nav-link.active {
+      font-weight: 600;
+      border-bottom: 2px solid white;
+    }
+    .data-section {
+      margin-top: 80px;
+      padding: 2rem;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 15px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      color: var(--dark-color);
+      overflow: hidden;
+      height: 100%;
+    }
+    .card-header {
+      background-color: var(--primary-color);
+      color: white;
+      font-weight: 600;
+      border-bottom: none;
+    }
+    .status-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .online { background-color: #28a745; }
+    .offline { background-color: #dc3545; }
+    .last-updated { font-size: 0.9rem; color: #6c757d; }
+    .prediction-card {
+      border-left: 5px solid var(--primary-color);
+      animation: fadeIn 0.5s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .crop-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--secondary-color);
+    }
+    .sensor-value {
+      font-weight: 600;
+      color: var(--dark-color);
+    }
+    .status-row {
+      margin-bottom: 1.5rem;
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+  <div class="container">
+    <a class="navbar-brand" href="#"><i class="fas fa-leaf me-2"></i>Crop Recommendation</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarNav">
+      <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="/"><i class="fas fa-home me-1"></i> Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="/crop"><i class="fas fa-seedling me-1"></i> Crop</a></li>
+        <li class="nav-item"><a class="nav-link active" href="/real_time_data"><i class="fas fa-chart-line me-1"></i> Real-Time</a></li>
+        <li class="nav-item"><a class="nav-link" href="/about"><i class="fas fa-info-circle me-1"></i> About</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container data-section">
+  <div class="row mb-4">
+    <div class="col-12 text-center">
+      <h1 class="display-5 fw-bold mb-3"><i class="fas fa-seedling me-2"></i>Real-Time Crop Recommendation</h1>
+      <p class="lead">Automated crop suggestions based on current field conditions</p>
+    </div>
+  </div>
+
+  <!-- System Status and Current Conditions in one row -->
+  <div class="row status-row justify-content-center">
+    <div class="col-md-6 col-lg-5 mb-3">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">System Status</h5>
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <span>Connection:</span>
+            <span id="connectionStatus" class="badge bg-secondary">
+              <span class="status-indicator offline"></span>Disconnected
+            </span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span>Last Update:</span>
+            <span id="lastUpdate" class="text-muted">Never</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-6 col-lg-5 mb-3">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">Current Conditions</h5>
+          <div class="row">
+            <div class="col-6 mb-2">
+              <small class="text-muted">Temperature</small>
+              <div class="sensor-value" id="currentTemp">-- °C</div>
+            </div>
+            <div class="col-6 mb-2">
+              <small class="text-muted">Humidity</small>
+              <div class="sensor-value" id="currentHumidity">-- %</div>
+            </div>
+            <div class="col-6 mb-2">
+              <small class="text-muted">Soil pH</small>
+              <div class="sensor-value" id="currentPH">--</div>
+            </div>
+            <div class="col-6 mb-2">
+              <small class="text-muted">Rainfall</small>
+              <div class="sensor-value" id="currentRain">-- mm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+      <div class="card h-100 prediction-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="fas fa-lightbulb me-2"></i>Recommended Crop</span>
+          <small class="badge bg-info">Live Analysis</small>
+        </div>
+        <div class="card-body">
+          <div id="predictionLoading" class="text-center py-3">
+            <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+            <p class="mt-2 mb-0">Analyzing current conditions...</p>
+          </div>
+          <div id="predictionResult" style="display: none;">
+            <div class="row align-items-center">
+              <div class="col-md-6">
+                <div class="mb-3"><strong>Best Crop:</strong><div class="crop-value" id="recommendedCrop">--</div></div>
+              </div>
+              <div class="col-md-6">
+                <strong>Current Conditions:</strong>
+                <div class="row mt-2">
+                  <div class="col-6 mb-2"><small class="text-muted">Temperature</small><div class="sensor-value" id="currentTemp2">-- °C</div></div>
+                  <div class="col-6 mb-2"><small class="text-muted">Humidity</small><div class="sensor-value" id="currentHumidity2">-- %</div></div>
+                  <div class="col-6 mb-2"><small class="text-muted">Soil pH</small><div class="sensor-value" id="currentPH2">--</div></div>
+                  <div class="col-6 mb-2"><small class="text-muted">Rainfall</small><div class="sensor-value" id="currentRain2">-- mm</div></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3"><strong>Alternative Options:</strong><div id="alternativeCrops" class="mt-2"></div></div>
+            <div class="text-muted small mt-3"><i class="fas fa-clock me-1"></i>Last analyzed: <span id="predictionTime">--</span></div>
+          </div>
+          <div id="predictionError" class="alert alert-danger mt-3" style="display: none;">
+            <i class="fas fa-exclamation-triangle me-2"></i><span id="errorMessage">Error loading prediction</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+<script>
+  // Firebase configuration
+  const firebaseConfig = {
+    apiKey: "AIzaSyD8oAPgOZtmeyFOUwfLoHmr_pxJaymM5Qs",
+    authDomain: "soil-monitoring-system-baed7.firebaseapp.com",
+    databaseURL: "https://soil-monitoring-system-baed7-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "soil-monitoring-system-baed7",
+    storageBucket: "soil-monitoring-system-baed7.appspot.com",
+    messagingSenderId: "287917945807",
+    appId: "1:287917945807:web:db7af8674e29aaeb7dd8ba",
+    measurementId: "G-RHJQTDJNZP"
+  };
+
+  // Initialize Firebase
+  const app = firebase.initializeApp(firebaseConfig);
+  const database = firebase.database();
+
+  // DOM elements
+  const connectionStatus = document.getElementById('connectionStatus');
+  const lastUpdate = document.getElementById('lastUpdate');
+  const currentTemp = document.getElementById('currentTemp');
+  const currentHumidity = document.getElementById('currentHumidity');
+  const currentPH = document.getElementById('currentPH');
+  const currentRain = document.getElementById('currentRain');
+  const currentTemp2 = document.getElementById('currentTemp2');
+  const currentHumidity2 = document.getElementById('currentHumidity2');
+  const currentPH2 = document.getElementById('currentPH2');
+  const currentRain2 = document.getElementById('currentRain2');
+  const recommendedCrop = document.getElementById('recommendedCrop');
+  const confidence = document.getElementById('confidence');
+  const alternativeCrops = document.getElementById('alternativeCrops');
+  const predictionTime = document.getElementById('predictionTime');
+  const predictionLoading = document.getElementById('predictionLoading');
+  const predictionResult = document.getElementById('predictionResult');
+  const predictionError = document.getElementById('predictionError');
+  const errorMessage = document.getElementById('errorMessage');
+
+  // Format timestamp
+  function formatTimestamp(timestamp) {
+    if (!timestamp) return new Date().toLocaleString();
+
+    const date = new Date(typeof timestamp === 'number' ?
+      (timestamp.toString().length === 10 ? timestamp * 1000 : timestamp) :
+      Date.now());
+
+    return date.toLocaleString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+  }
+
+  // Function to fetch crop prediction from the backend
+  async function fetchCropPrediction(temperature, humidity, ph, rainfall) {
+    predictionLoading.style.display = 'block';
+    predictionResult.style.display = 'none';
+    predictionError.style.display = 'none';
+
+    try {
+      const response = await fetch('/predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ temperature, humidity, ph, rainfall }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Prediction failed.');
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error fetching prediction:', error);
+      throw error;
+    } finally {
+      predictionLoading.style.display = 'none';
+    }
+  }
+
+  // Listen for SoilData changes
+  if (database) {
+    const sensorRef = database.ref("SoilData");
+    const statusRef = database.ref(".info/connected");
+
+    // Monitor connection status
+    statusRef.on("value", snapshot => {
+      if (snapshot.val() === true) {
+        connectionStatus.innerHTML = '<span class="status-indicator online"></span>Connected';
+        connectionStatus.classList.remove('bg-secondary', 'bg-danger');
+        connectionStatus.classList.add('bg-success');
+      } else {
+        connectionStatus.innerHTML = '<span class="status-indicator offline"></span>Disconnected';
+        connectionStatus.classList.remove('bg-success', 'bg-danger');
+        connectionStatus.classList.add('bg-secondary');
+      }
+    });
+
+    sensorRef.on("value", async snapshot => {
+      const data = snapshot.val();
+      lastUpdate.textContent = formatTimestamp(Date.now());
+
+      let latestEntry = null;
+
+      if (data && typeof data === 'object') {
+        const entries = Object.values(data)
+          .filter(e => e.timestamp && e.temperature !== undefined)
+          .sort((a, b) => b.timestamp - a.timestamp);
+
+        if (entries.length > 0) {
+          latestEntry = entries[0];
+        } else if (data.temperature !== undefined) {
+          latestEntry = data;
+        }
+      }
+
+      if (latestEntry &&
+        typeof latestEntry.temperature === "number" &&
+        typeof latestEntry.humidity === "number" &&
+        typeof latestEntry.pH === "number" &&
+        typeof latestEntry.rain === "number")
+      {
+        // Update current sensor values
+        currentTemp.textContent = latestEntry.temperature.toFixed(1) + ' °C';
+        currentHumidity.textContent = latestEntry.humidity.toFixed(1) + ' %';
+        currentPH.textContent = latestEntry.pH.toFixed(2);
+        currentRain.textContent = latestEntry.rain.toFixed(1) + ' mm';
+        
+        // Update values in prediction card
+        currentTemp2.textContent = latestEntry.temperature.toFixed(1) + ' °C';
+        currentHumidity2.textContent = latestEntry.humidity.toFixed(1) + ' %';
+        currentPH2.textContent = latestEntry.pH.toFixed(2);
+        currentRain2.textContent = latestEntry.rain.toFixed(1) + ' mm';
+
+        try {
+          const predictionData = await fetchCropPrediction(
+            latestEntry.temperature,
+            latestEntry.humidity,
+            latestEntry.pH,
+            latestEntry.rain
+          );
+
+          recommendedCrop.textContent = predictionData.prediction;
+          alternativeCrops.innerHTML = predictionData.alternatives
+            .map(c => `<span class="badge bg-secondary me-1 rounded-pill">${c}</span>`)
+            .join('');
+          predictionTime.textContent = formatTimestamp(Date.now());
+
+          predictionResult.style.display = 'block';
+          predictionError.style.display = 'none';
+
+        } catch (error) {
+          predictionResult.style.display = 'none';
+          predictionError.style.display = 'block';
+          errorMessage.textContent = 'Prediction error: ' + error.message;
+          recommendedCrop.textContent = "--";
+          confidence.textContent = "--";
+          alternativeCrops.innerHTML = "";
+          predictionTime.textContent = "--";
+        }
+      } else {
+        predictionLoading.style.display = 'none';
+        predictionResult.style.display = 'none';
+        predictionError.style.display = 'block';
+        errorMessage.textContent = 'No sensor data available or data format invalid.';
+        currentTemp.textContent = "--";
+        currentHumidity.textContent = "--";
+        currentPH.textContent = "--";
+        currentRain.textContent = "--";
+        recommendedCrop.textContent = "--";
+        confidence.textContent = "--";
+        alternativeCrops.innerHTML = "";
+        predictionTime.textContent = "--";
+      }
+    }, err => {
+      predictionLoading.style.display = 'none';
+      predictionError.style.display = 'block';
+      errorMessage.textContent = 'Sensor data read error: ' + err.message;
+      predictionResult.style.display = 'none';
+      currentTemp.textContent = "--";
+      currentHumidity.textContent = "--";
+      currentPH.textContent = "--";
+      currentRain.textContent = "--";
+      recommendedCrop.textContent = "--";
+      confidence.textContent = "--";
+      alternativeCrops.innerHTML = "";
+      predictionTime.textContent = "--";
+    });
+  }
+</script>
+
+</body>
+</html>
